@@ -1526,15 +1526,14 @@ class _AnimeDetailSeasonRailState extends State<AnimeDetailSeasonRail> {
                 if (selectedTab == 'Rekomendasi' && widget.recommendationsLoading) {
                   cards.add(SizedBox(width: 54, child: Center(child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 1.8)))));
                 }
-                // Extend the viewport equally beyond both sides of the
-                // padded rail. Keep 16dp content insets inside that extended
-                // viewport so the first and last posters can both reach the
-                // screen edges without being clipped prematurely.
+                // Let poster cards reach both screen edges. The section
+                // tabs keep their own inset; only the horizontal card rail
+                // loses its left/right padding.
                 return LayoutBuilder(
                   builder: (context, constraints) => Transform.translate(
                     offset: const Offset(-16, 0),
                     child: SizedBox(
-                      width: constraints.maxWidth + 32,
+                      width: constraints.maxWidth + 16,
                       child: ListView.separated(
                         controller: selectedTab == 'Rekomendasi' ? _recommendationsController : null,
                         scrollDirection: Axis.horizontal,
@@ -1543,7 +1542,7 @@ class _AnimeDetailSeasonRailState extends State<AnimeDetailSeasonRail> {
                         physics: const BouncingScrollPhysics(
                           parent: AlwaysScrollableScrollPhysics(),
                         ),
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        padding: EdgeInsets.zero,
                         itemCount: cards.length,
                         separatorBuilder: (_, _) => const SizedBox(width: 12),
                         itemBuilder: (_, index) => cards[index],
