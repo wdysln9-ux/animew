@@ -554,6 +554,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
   bool _portraitMode = false;
   bool _showEpisodeDetails = false;
   bool _minimized = false;
+  Offset _miniSwipeStart = Offset.zero;
+  double _miniSwipeDistance = 0;
 
   int? _showPopularity;
   bool _showPopularityLoaded = false;
@@ -5098,9 +5100,29 @@ class _PlayerScreenState extends State<PlayerScreen> {
                                     ? videoHeight
                                     : constraints.maxHeight,
                                 child: _showEpisodeDetails
-                                    ? ClipRRect(
-                                        borderRadius: BorderRadius.circular(18),
-                                        child: playerStack,
+                                    ? GestureDetector(
+                                        behavior: HitTestBehavior.translucent,
+                                        onVerticalDragStart: (details) {
+                                          _miniSwipeStart = details.globalPosition;
+                                          _miniSwipeDistance = 0;
+                                        },
+                                        onVerticalDragUpdate: (details) {
+                                          _miniSwipeDistance =
+                                              details.globalPosition.dy - _miniSwipeStart.dy;
+                                        },
+                                        onVerticalDragEnd: (details) {
+                                          final velocity = details.primaryVelocity ?? 0;
+                                          final shouldMinimize =
+                                              _miniSwipeDistance > 72 ||
+                                              (velocity > 700 && _miniSwipeDistance > 8);
+                                          _miniSwipeDistance = 0;
+                                          if (shouldMinimize) _minimizeToMiniPlayer();
+                                        },
+                                        onVerticalDragCancel: () => _miniSwipeDistance = 0,
+                                        child: ClipRRect(
+                                          borderRadius: BorderRadius.circular(18),
+                                          child: playerStack,
+                                        ),
                                       )
                                     : playerStack,
                               ),
