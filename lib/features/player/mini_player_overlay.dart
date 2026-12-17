@@ -63,7 +63,7 @@ class MiniPlayerState {
       onBack: current.onBack,
       pageBuilder: current.pageBuilder,
       videoBuilder: current.videoBuilder,
-      startRect: current.startRect,
+      startRect: null,
     );
   }
 
