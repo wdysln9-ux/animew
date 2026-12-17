@@ -139,7 +139,12 @@ Future<void> main() async {
           url: Environment.supabaseUrl,
           anonKey: Environment.supabaseAnonKey,
           // TV auth uses QR pairing, not OAuth redirect deep links.
-          authOptions: FlutterAuthClientOptions(detectSessionInUri: !appleTv),
+          authOptions: FlutterAuthClientOptions(
+            detectSessionInUri: !appleTv,
+            localStorage: SharedPreferencesLocalStorage(
+              persistSessionKey: Environment.supabaseSessionStorageKey,
+            ),
+          ),
         ).timeout(const Duration(seconds: 8));
         supabaseOk = true;
       } catch (e, st) {
@@ -213,7 +218,12 @@ Future<void> _retrySupabaseInit() async {
       await Supabase.initialize(
         url: Environment.supabaseUrl,
         anonKey: Environment.supabaseAnonKey,
-        authOptions: FlutterAuthClientOptions(detectSessionInUri: !isAppleTv),
+        authOptions: FlutterAuthClientOptions(
+          detectSessionInUri: !isAppleTv,
+          localStorage: SharedPreferencesLocalStorage(
+            persistSessionKey: Environment.supabaseSessionStorageKey,
+          ),
+        ),
       ).timeout(const Duration(seconds: 8));
       break; // initialized
     } catch (_) {
