@@ -1240,7 +1240,7 @@ class _EpisodeGridTile extends StatelessWidget {
                 ),
               ),
 if (bookmarked)
-              const PositionedDirectional(
+              PositionedDirectional(
                 top: 4,
                 start: 4,
                 child: Icon(Icons.bookmark_rounded, size: 13, color: AppColors.accent),
