@@ -790,13 +790,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     final source = _restoreFromMiniRect;
     final host = context.findRenderObject();
     if (source == null || host is! RenderBox) {
-      return Positioned(
-        top: 4,
-        left: 12,
-        right: 12,
-        height: videoHeight,
-        child: video,
-      );
+      return video;
     }
 
     final start = host.globalToLocal(source.topLeft) & source.size;
@@ -5170,22 +5164,30 @@ class _PlayerScreenState extends State<PlayerScreen> {
                                   ),
                                 ),
                               ),
-                              Positioned(
-                                top: _showEpisodeDetails ? 4 : 0,
-                                left: _showEpisodeDetails ? 12 : 0,
-                                right: _showEpisodeDetails ? 12 : 0,
-                                height: _showEpisodeDetails
-                                    ? videoHeight
-                                    : constraints.maxHeight,
-                                child: _showEpisodeDetails
-                                    ? _buildPortraitMiniPlayerVideo(
-                                        context,
-                                        constraints,
-                                        videoHeight,
-                                        playerStack,
-                                      )
-                                    : playerStack,
-                              ),
+                              if (_showEpisodeDetails && _restoreFromMiniRect != null)
+                                _buildPortraitMiniPlayerVideo(
+                                  context,
+                                  constraints,
+                                  videoHeight,
+                                  playerStack,
+                                )
+                              else
+                                Positioned(
+                                  top: _showEpisodeDetails ? 4 : 0,
+                                  left: _showEpisodeDetails ? 12 : 0,
+                                  right: _showEpisodeDetails ? 12 : 0,
+                                  height: _showEpisodeDetails
+                                      ? videoHeight
+                                      : constraints.maxHeight,
+                                  child: _showEpisodeDetails
+                                      ? _buildPortraitMiniPlayerVideo(
+                                          context,
+                                          constraints,
+                                          videoHeight,
+                                          playerStack,
+                                        )
+                                      : playerStack,
+                                ),
 
                             ],
                           );
