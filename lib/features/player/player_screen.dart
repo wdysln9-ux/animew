@@ -582,10 +582,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
   // creating a fresh (sometimes black) surface during minimization.
   GlobalKey _miniPlayerVideoKey = GlobalKey();
 
-  final ScrollController _episodeCardsScroll = ScrollController();
   // Keep the inline episode metadata scroll position when switching layouts.
   final ScrollController _episodeDetailScroll = ScrollController();
-  int _lastEpisodeCardsIndex = -1;
 
   /// The orientation this player holds right now. Single source of truth: the
   /// screen pins orientation in more than one place (open, and either side of
@@ -1581,7 +1579,6 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
   @override
   void dispose() {
-    _episodeCardsScroll.dispose();
     _episodeDetailScroll.dispose();
     AppLogger.instance.log(
       '[player-route] dispose ready=$_ready '
