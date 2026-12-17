@@ -5,7 +5,6 @@ import 'package:audio_session/audio_session.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 
-import '../../core/platform/apple_tv.dart';
 import 'piper_engine.dart';
 import 'piper_store.dart';
 import 'tts_cubit.dart';
@@ -13,7 +12,7 @@ import 'tts_cubit.dart';
 bool get supportsNovelTts =>
     !kIsWeb &&
     (defaultTargetPlatform == TargetPlatform.android ||
-        (defaultTargetPlatform == TargetPlatform.iOS && !isAppleTv));
+        defaultTargetPlatform == TargetPlatform.iOS);
 
 class SystemTts extends BaseAudioHandler implements TtsOutput {
   SystemTts._(this._session);
