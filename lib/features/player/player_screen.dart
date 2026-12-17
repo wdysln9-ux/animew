@@ -606,8 +606,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
   /// player first. Once the episode details are visible, it navigates back
   /// normally. Standalone player sessions keep their usual back behaviour.
   void _handlePlayerBack() {
-    // Mini-player is temporarily disabled. Inline playback first returns from
-    // fullscreen to the episode details; the next Back closes the player.
+    // In portrait episode-detail mode, Back first returns from fullscreen
+    // to the episode details; the next Back closes the player.
     if (widget.episodeDetailMode && !_showEpisodeDetails) {
       _toggleOrientation();
       return;
@@ -616,8 +616,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   }
 
   /// Minimize playback while keeping its native player and cubit alive.
-  /// A shell route is placed above this player; the mini-player itself is
-  /// mounted by MaterialApp.builder so it stays visible above every pushed page.
+  /// The floating card is mounted by MaterialApp.builder, above every route.
   void _minimizeToMiniPlayer() {
     if (!mounted ||
         !_ready ||
@@ -5238,7 +5237,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
           'deadEnd=$_handlingDeadEnd',
         );
         if (didPop) return;
-        // Mini-player is disabled: Back exits the player normally.
+        // Without an active mini-player, Back exits the player normally.
         if (widget.episodeDetailMode && !_showEpisodeDetails) {
           _handlePlayerBack();
           return;
