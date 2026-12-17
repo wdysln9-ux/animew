@@ -3746,422 +3746,283 @@ class _PlayerScreenState extends State<PlayerScreen> {
     final number = episode.number?.toString().replaceFirst(RegExp(r'\.0$'), '');
     final episodes = _c.episodes;
     final activeIndex = _c.state.currentIndex;
-    // Keep the active episode card visible whenever the detail page opens
-    // or playback moves to another episode.
-    if (_lastEpisodeCardsIndex != activeIndex) {
-      _lastEpisodeCardsIndex = activeIndex;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted || !_episodeCardsScroll.hasClients) return;
-        final position = _episodeCardsScroll.position;
-        const itemExtent = 178.0; // card + horizontal gap
-        // Align the selected card to the left edge so the previous episode
-        // is fully out of view.
-        final target =
-            (activeIndex * itemExtent).clamp(0.0, position.maxScrollExtent);
-        _episodeCardsScroll.animateTo(
-          target,
-          duration: const Duration(milliseconds: 320),
-          curve: Curves.easeOutCubic,
-        );
-      });
-    }
 
-    Widget roundAction(IconData icon, VoidCallback? onPressed) => SizedBox(
-      width: 40,
-      height: 40,
-      child: OutlinedButton(
-        onPressed: onPressed,
-        style: OutlinedButton.styleFrom(
-          foregroundColor: Colors.white,
-          backgroundColor: const Color(0xFF100D0B),
-          side: const BorderSide(color: Color(0xFF302923)),
-          shape: const CircleBorder(),
-          padding: EdgeInsets.zero,
+    Widget actionChip(IconData icon, String label, VoidCallback onTap) {
+      return Padding(
+        padding: const EdgeInsets.only(right: 8),
+        child: Material(
+          color: AppColors.surface2,
+          borderRadius: BorderRadius.circular(999),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(999),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(icon, color: Colors.white, size: 18),
+                  const SizedBox(width: 7),
+                  Text(label, style: AppText.body.copyWith(
+                    color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600,
+                  )),
+                ],
+              ),
+            ),
+          ),
         ),
-        child: Icon(icon, size: 19),
-      ),
-    );
+      );
+    }
 
     return ColoredBox(
       color: AppColors.bg,
-      child: SingleChildScrollView(
+      child: CustomScrollView(
         controller: _episodeDetailScroll,
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (widget.showTitle?.trim().isNotEmpty ?? false)
-              Text(
-                widget.showTitle!.trim(),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: AppText.title.copyWith(
-                  color: Colors.white,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                  height: 1.2,
-                ),
-              ),
-            const SizedBox(height: 4),
-            AutoTranslatedText(
-              text: title.isEmpty ? ('${context.l10n.episodes} ' + (number ?? '')) : title,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: AppText.body.copyWith(
-                color: const Color(0xFF91A396),
-                fontSize: 13,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Text(
-                  number == null ? context.l10n.episodes : 'Ep $number',
-                  style: AppText.body.copyWith(
-                    color: AppColors.textPrimary,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                const Text('·', style: TextStyle(color: AppColors.textSecondary)),
-                const SizedBox(width: 8),
-                const Icon(Icons.visibility_outlined,
-                    color: AppColors.textSecondary, size: 17),
-                const SizedBox(width: 6),
-                Builder(
-                  builder: (context) {
-                    final episodeNumber = episode.number ?? (activeIndex + 1);
-                    final totalEpisodes = episodes.length;
-                    final progress = totalEpisodes <= 1
-                        ? 0.0
-                        : ((episodeNumber - 1) / (totalEpisodes - 1))
-                            .clamp(0.0, 1.0);
-                    final viewers = _showPopularity == null
-                        ? null
-                        : (_showPopularity! * math.pow(0.4, progress)).round();
-                    final ratingShare = ((episode.rating ?? 5.0).clamp(0.0, 10.0)) / 10.0;
-                    final totalVotes = viewers == null ? 0 : (viewers * 0.30).round();
-                    String compact(int value) => value >= 100000
-                        ? '${(value / 1000).round()}k'
-                        : value >= 1000
-                            ? '${(value / 1000).toStringAsFixed(1)}k'
-                            : value.toString();
-                    return Text(
-                      viewers == null ? '—' : compact(viewers),
-                      style: AppText.body.copyWith(
-                        color: AppColors.textSecondary,
-                        fontSize: 14,
+        slivers: [
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (widget.showTitle?.trim().isNotEmpty ?? false)
+                    Text(
+                      widget.showTitle!.trim(),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppText.headline.copyWith(
+                        color: Colors.white, fontSize: 20, fontWeight: FontWeight.w700,
                       ),
-                    );
-                  },
-                ),
-                const Spacer(),
-                Builder(
-                  builder: (context) {
-                    final episodeNumber = episode.number ?? (activeIndex + 1);
-                    final totalEpisodes = episodes.length;
-                    final progress = totalEpisodes <= 1
-                        ? 0.0
-                        : ((episodeNumber - 1) / (totalEpisodes - 1))
-                            .clamp(0.0, 1.0);
-                    final viewers = _showPopularity == null
-                        ? 0
-                        : (_showPopularity! * math.pow(0.4, progress)).round();
-                    final ratingShare = ((episode.rating ?? 5.0).clamp(0.0, 10.0)) / 10.0;
-                    final totalVotes = (viewers * 0.30).round();
-                    final likes = (totalVotes * ratingShare).round() +
-                        (_episodeVote == 1 ? 1 : 0);
-                    final dislikes = (totalVotes - (totalVotes * ratingShare).round()) +
-                        (_episodeVote == -1 ? 1 : 0);
-                    Widget voteButton(IconData icon, int value, int count) {
-                      final active = _episodeVote == value;
-                      return InkWell(
-                        borderRadius: BorderRadius.circular(18),
-                        onTap: () => setState(() {
-                          _episodeVote = active ? null : value;
-                        }),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 4),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(icon, size: 17,
-                                  color: active ? AppColors.accent : AppColors.textSecondary),
-                              const SizedBox(width: 4),
-                              Text(
-                                count >= 100000
-                                    ? '${(count / 1000).round()}k'
-                                    : count >= 1000
-                                        ? '${(count / 1000).toStringAsFixed(1)}k'
-                                        : count.toString(),
-                                style: AppText.caption.copyWith(
-                                  color: active ? AppColors.accent : AppColors.textSecondary,
-                                  fontSize: 11,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    }
-                    return Row(
-                      mainAxisSize: MainAxisSize.min,
+                    ),
+                  if (title.isNotEmpty) ...[
+                    const SizedBox(height: 5),
+                    AutoTranslatedText(
+                      text: title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppText.body.copyWith(
+                        color: AppColors.textSecondary, fontSize: 14,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    height: 44,
+                    child: ListView(
+                      scrollDirection: Axis.horizontal,
                       children: [
-                        voteButton(Icons.thumb_up_alt_outlined, 1, likes),
-                        voteButton(Icons.thumb_down_alt_outlined, -1, dislikes),
+                        actionChip(Icons.dns_outlined, 'Server', _openSourceSheet),
+                        actionChip(Icons.headphones_outlined, 'Audio & subtitle', _openAudioSubsSheet),
+                        actionChip(Icons.more_horiz_rounded, 'Lainnya', _openSettings),
                       ],
-                    );
-                  },
-                ),
-              ],
-            ),
-            const SizedBox(height: 13),
-            Row(
-              children: [
-                roundAction(
-                  Icons.bookmark_border_rounded,
-                  widget.onSaveToFolder == null
-                      ? null
-                      : () => widget.onSaveToFolder!(episode),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: SizedBox(
-                    height: 40,
-                    child: FilledButton.icon(
-                      onPressed: widget.onDownloadEpisode == null
-                          ? null
-                          : () => widget.onDownloadEpisode!(episode),
-                      icon: const Icon(Icons.download_rounded, size: 17),
-                      label: Text(context.l10n.download),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: const Color(0xFF100D0B),
-                        foregroundColor: Colors.white,
-                        side: const BorderSide(color: Color(0xFF302923)),
-                        shape: const StadiumBorder(),
-                        textStyle: AppText.body.copyWith(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Material(
+                    color: AppColors.surface2,
+                    borderRadius: BorderRadius.circular(14),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(14),
+                      onTap: _openEpisodeComments,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.forum_outlined, color: AppColors.textSecondary, size: 19),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text('Komentar episode', style: AppText.body.copyWith(
+                                color: Colors.white, fontWeight: FontWeight.w600,
+                              )),
+                            ),
+                            const Icon(Icons.chevron_right_rounded, color: AppColors.textSecondary),
+                          ],
                         ),
                       ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                roundAction(Icons.warning_amber_rounded, null),
-              ],
-            ),
-            const SizedBox(height: 22),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
-                Text(
-                  context.l10n.episodes,
-                  style: AppText.title.copyWith(
-                    color: Colors.white,
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Text(
-                  episodes.length.toString() + ' Eps',
-                  style: AppText.body.copyWith(
-                    color: const Color(0xFF91A396),
-                    fontSize: 12,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            SizedBox(
-              width: double.infinity,
-              height: 112,
-              child: ClipRect(
-                child: ListView.separated(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  controller: _episodeCardsScroll,
-                  scrollDirection: Axis.horizontal,
-                  itemCount: episodes.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 10),
-                  itemBuilder: (context, index) {
-                  final item = episodes[index];
-                  final selected = index == activeIndex;
-                  final image = (item.thumbnail?.trim().isNotEmpty ?? false)
-                      ? item.thumbnail!.trim()
-                      : widget.cover;
-                  final itemNumber = item.number?.toString().replaceFirst(
-                        RegExp(r'\.0$'),
-                        '',
-                      ) ?? (index + 1).toString();
-                  return GestureDetector(
-                    onTap: () {
-                      if (index != _c.state.currentIndex) _c.openEpisode(index);
-                      _bumpControls();
-                    },
-                    child: Container(
-                      width: 168,
-                      height: 104,
+                  if (summary.isNotEmpty) ...[
+                    const SizedBox(height: 14),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        color: AppColors.surface,
-                        borderRadius: BorderRadius.circular(9),
-                        border: selected
-                            ? Border.all(color: AppColors.accent, width: 1.0)
-                            : null,
+                        color: AppColors.surface2,
+                        borderRadius: BorderRadius.circular(14),
                       ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: Stack(
-                          fit: StackFit.expand,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Ringkasan episode', style: AppText.body.copyWith(
+                            color: Colors.white, fontWeight: FontWeight.w700,
+                          )),
+                          const SizedBox(height: 8),
+                          AutoTranslatedText(
+                            text: summary,
+                            style: AppText.body.copyWith(
+                              color: AppColors.textSecondary, fontSize: 13, height: 1.5,
+                            ),
+                            showToggle: false,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 22),
+                  Row(
+                    children: [
+                      Text(context.l10n.episodes, style: AppText.title.copyWith(
+                        color: Colors.white, fontSize: 17, fontWeight: FontWeight.w700,
+                      )),
+                      const SizedBox(width: 9),
+                      Text(episodes.length.toString(), style: AppText.caption.copyWith(
+                        color: AppColors.textSecondary,
+                      )),
+                      const Spacer(),
+                      if (widget.onDownloadEpisode != null)
+                        IconButton(
+                          tooltip: context.l10n.download,
+                          onPressed: () => widget.onDownloadEpisode!(episode),
+                          icon: const Icon(Icons.download_rounded, color: AppColors.textPrimary),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                ],
+              ),
+            ),
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+            sliver: SliverList.builder(
+              itemCount: episodes.length,
+              itemBuilder: (context, index) {
+                final item = episodes[index];
+                final selected = index == activeIndex;
+                final itemTitle = (item.metaTitle?.trim().isNotEmpty ?? false)
+                    ? item.metaTitle!.trim()
+                    : item.title.trim();
+                final itemNumber = item.number?.toString().replaceFirst(
+                  RegExp(r'\.0$'), '',
+                ) ?? (index + 1).toString();
+                final image = (item.thumbnail?.trim().isNotEmpty ?? false)
+                    ? item.thumbnail!.trim()
+                    : widget.cover;
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Material(
+                    color: selected
+                        ? AppColors.accent.withValues(alpha: 0.13)
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(12),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: selected ? null : () {
+                        _c.openEpisode(index);
+                        _bumpControls();
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.all(7),
+                        child: Row(
                           children: [
-                            if (image != null && image.isNotEmpty)
-                              CachedNetworkImage(
-                                imageUrl: image,
-                                fit: BoxFit.cover,
-                                errorWidget: (_, __, ___) =>
-                                    ColoredBox(color: AppColors.surface2),
-                              )
-                            else
-                              ColoredBox(color: AppColors.surface2),
-                            const DecoratedBox(
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  begin: Alignment.topCenter,
-                                  end: Alignment.bottomCenter,
-                                  colors: [
-                                    Colors.transparent,
-                                    Color(0xD9000000),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(9),
+                              child: SizedBox(
+                                width: 116,
+                                height: 65,
+                                child: Stack(
+                                  fit: StackFit.expand,
+                                  children: [
+                                    if (image != null && image.isNotEmpty)
+                                      CachedNetworkImage(
+                                        imageUrl: image,
+                                        fit: BoxFit.cover,
+                                        errorWidget: (_, __, ___) =>
+                                            ColoredBox(color: AppColors.surface2),
+                                      )
+                                    else
+                                      const ColoredBox(color: AppColors.surface2),
+                                    if (selected)
+                                      const ColoredBox(color: Color(0x33000000)),
+                                    if (selected)
+                                      const Center(
+                                        child: Icon(Icons.play_circle_fill_rounded,
+                                          color: Colors.white, size: 30),
+                                      ),
                                   ],
                                 ),
                               ),
                             ),
-                            Positioned(
-                              left: 9,
-                              right: 9,
-                              bottom: 8,
-                              child: Text(
-                                'Episode $itemNumber',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppText.caption.copyWith(
-                                  color: Colors.white,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                  shadows: const [
-                                    Shadow(color: Colors.black, blurRadius: 5),
-                                  ],
-                                ),
-                              ),
-                            ),
-                            if (selected)
-                              Positioned(
-                                top: 6,
-                                right: 6,
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 7,
-                                    vertical: 4,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.accent,
-                                    borderRadius: BorderRadius.circular(6),
-                                  ),
-                                  child: const Text(
-                                    'Sedang ditonton',
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 9,
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    'Episode $itemNumber',
+                                    style: AppText.caption.copyWith(
+                                      color: selected ? AppColors.accent : AppColors.textSecondary,
                                       fontWeight: FontWeight.w700,
                                     ),
                                   ),
-                                ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    itemTitle.isEmpty ? 'Episode $itemNumber' : itemTitle,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppText.body.copyWith(
+                                      color: selected ? AppColors.accent : Colors.white,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  if (item.description?.trim().isNotEmpty ?? false) ...[
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      item.description!.trim(),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppText.caption.copyWith(
+                                        color: AppColors.textSecondary,
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                            if (selected)
+                              const Padding(
+                                padding: EdgeInsets.only(left: 6, right: 4),
+                                child: Icon(Icons.equalizer_rounded,
+                                  color: AppColors.accent, size: 20),
                               ),
                           ],
                         ),
                       ),
                     ),
-                  );
-                    },
-                ),
-              ),
+                  ),
+                );
+              },
             ),
-            if (summary.isNotEmpty) ...[
-              const SizedBox(height: 20),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.fromLTRB(12, 12, 12, 14),
-                decoration: BoxDecoration(
-                  color: AppColors.settingsCard,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: AppColors.hairline),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(Icons.subject_rounded,
-                            color: AppColors.accent, size: 18),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: AutoTranslatedText(
-                            text: 'Ringkasan Episode',
-                            style: AppText.body.copyWith(
-                              color: Colors.white,
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      [
-                        if (number != null) 'Episode $number',
-                        if (title.isNotEmpty) title,
-                      ].join(' · '),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppText.body.copyWith(
-                        color: AppColors.textSecondary,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    AutoTranslatedText(
-                      text: summary,
-                      style: AppText.body.copyWith(
-                        color: AppColors.textPrimary,
-                        fontSize: 14,
-                        height: 1.45,
-                      ),
-                      showToggle: false,
-                    ),
-                  ],
-                ),
-              ),
-            ],
-            if (number != null && number.isNotEmpty)
-              EpisodeScreenshotGallery(
+          ),
+          if (number != null && number.isNotEmpty)
+            SliverToBoxAdapter(
+              child: EpisodeScreenshotGallery(
                 malId: widget.malId,
                 tmdbId: widget.tmdbId,
                 season: episode.season,
-                episodeNumber: episode.number?.round() ??
-                    int.tryParse(number) ??
-                    0,
+                episodeNumber: episode.number?.round() ?? int.tryParse(number) ?? 0,
               ),
-            if (number != null && number.isNotEmpty)
-              EpisodeThreadsSection(
+            ),
+          if (number != null && number.isNotEmpty)
+            SliverToBoxAdapter(
+              child: EpisodeThreadsSection(
                 showTitle: widget.showTitle ?? '',
                 malId: widget.malId,
                 episodeNumber: number,
               ),
-          ],
-        ),
+            ),
+        ],
       ),
     );
   }
@@ -5188,7 +5049,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
                       right: _showEpisodeDetails,
                       child: LayoutBuilder(
                         builder: (context, constraints) {
-                          final videoHeight = (constraints.maxWidth * 9 / 16)
+                          final videoWidth = (constraints.maxWidth - 24).clamp(0.0, constraints.maxWidth);
+                          final videoHeight = (videoWidth * 9 / 16)
                               .clamp(0.0, constraints.maxHeight)
                               .toDouble();
                           return Stack(
@@ -5232,13 +5094,18 @@ class _PlayerScreenState extends State<PlayerScreen> {
                                 ),
                               ),
                               Positioned(
-                                top: 0,
-                                left: 0,
-                                right: 0,
+                                top: _showEpisodeDetails ? 4 : 0,
+                                left: _showEpisodeDetails ? 12 : 0,
+                                right: _showEpisodeDetails ? 12 : 0,
                                 height: _showEpisodeDetails
                                     ? videoHeight
                                     : constraints.maxHeight,
-                                child: playerStack,
+                                child: _showEpisodeDetails
+                                    ? ClipRRect(
+                                        borderRadius: BorderRadius.circular(18),
+                                        child: playerStack,
+                                      )
+                                    : playerStack,
                               ),
 
                             ],
