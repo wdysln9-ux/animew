@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n.dart';
+
 import '../models/video_source.dart';
 import '../playback/external_player.dart';
 import '../playback/source_selection.dart';
@@ -37,6 +39,9 @@ enum EpisodeAction {
   /// browser. Reading only — for when the reader can't render it.
   openInBrowser,
 
+  /// Add or remove a manga chapter bookmark.
+  toggleBookmark,
+
   /// Ask every installed source whether it has THIS episode, and watch them
   /// answer. Different from [playMirror]: that picks between mirrors within
   /// the one source already matched, this is about which SOURCE to use at all.
@@ -68,6 +73,9 @@ Future<EpisodeAction?> showEpisodeActionSheet(
   /// site. Reading only; hidden rather than greyed, because a source that keys
   /// chapters by an internal id has nothing to open.
   bool canOpenInBrowser = false,
+
+  /// Current bookmark state; null hides this action for non-manga content.
+  bool? chapterBookmarked,
 
   /// Manga/novel. Leaves ONLY the two marking rows, reworded as read rather
   /// than watched. Everything above them is about playback — a chapter
@@ -156,6 +164,19 @@ Future<EpisodeAction?> showEpisodeActionSheet(
                       Navigator.pop(sheetContext, EpisodeAction.reloadLinks),
                 ),
               Divider(height: 1, color: AppColors.hairline),
+              if (chapterBookmarked != null)
+                _PlayerRow(
+                  icon: chapterBookmarked
+                      ? Icons.bookmark_remove_outlined
+                      : Icons.bookmark_add_outlined,
+                  label: chapterBookmarked
+                      ? sheetContext.l10n.removeChapterBookmark
+                      : sheetContext.l10n.bookmarkChapter,
+                  onTap: () => Navigator.pop(
+                    sheetContext,
+                    EpisodeAction.toggleBookmark,
+                  ),
+                ),
               _PlayerRow(
                 icon: isWatched
                     ? Icons.remove_done_rounded

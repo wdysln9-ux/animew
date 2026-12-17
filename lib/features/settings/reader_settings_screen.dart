@@ -365,6 +365,15 @@ class _ReaderSettingsScreenState extends State<ReaderSettingsScreen> {
                 current: prefs.direction,
                 onPicked: prefs.setDirection,
               ),
+              _toggleRow(
+                icon: Icons.auto_stories_outlined,
+                title: context.l10n.paperPageTurn,
+                value: prefs.paperPageTurn,
+                onChanged: (v) async {
+                  await prefs.setPaperPageTurn(v);
+                  if (mounted) setState(() {});
+                },
+              ),
               _pickerRow(
                 icon: Icons.fit_screen_outlined,
                 title: context.l10n.fit,
@@ -558,6 +567,16 @@ class _ReaderSettingsScreenState extends State<ReaderSettingsScreen> {
                   if (mounted) setState(() {});
                 },
               ),
+              if (prefs.novelPaginated)
+                _toggleRow(
+                  icon: Icons.auto_stories_outlined,
+                  title: context.l10n.paperPageTurn,
+                  value: prefs.novelPaperPageTurn,
+                  onChanged: (v) async {
+                    await prefs.setNovelPaperPageTurn(v);
+                    if (mounted) setState(() {});
+                  },
+                ),
               _toggleRow(
                 icon: Icons.screen_lock_portrait_outlined,
                 title: context.l10n.keepScreenOn,

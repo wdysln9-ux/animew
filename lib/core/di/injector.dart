@@ -714,7 +714,17 @@ Future<void> initDependencies() async {
             {
               'url': url,
               'method': method,
-              'headers': mergedHeaders.map((k, v) => MapEntry(k, v.toString())),
+              'headers': ({
+                ...mergedHeaders,
+              }..removeWhere(
+                  (k, _) =>
+                      Platform.isAndroid &&
+                      k == 'User-Agent' &&
+                      !pluginHeaders.keys.any(
+                        (p) => p.toLowerCase() == 'user-agent',
+                      ),
+                ))
+                  .map((k, v) => MapEntry(k, v.toString())),
               'body': init['body'] is String
                   ? init['body'] as String
                   : init['body']?.toString(),

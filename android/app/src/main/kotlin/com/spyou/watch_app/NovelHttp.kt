@@ -198,7 +198,7 @@ object NovelHttp {
         deviceUserAgent?.let { ua ->
             val sent = headers.entries
                 .firstOrNull { it.key.equals("User-Agent", ignoreCase = true) }?.value
-            if (sent == null || sent.contains("Windows NT")) {
+            if (sent == null) {
                 requestBuilder.header("User-Agent", ua)
             }
         }

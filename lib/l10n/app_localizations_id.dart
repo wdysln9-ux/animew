@@ -144,6 +144,108 @@ class AppLocalizationsId extends AppLocalizations {
   String get filter => 'Saring';
 
   @override
+  String get paperPageTurn => 'Animasi lipatan halaman';
+
+  @override
+  String get bookmarked => 'Ditandai';
+
+  @override
+  String get bookmarkChapter => 'Tandai bab';
+
+  @override
+  String get removeChapterBookmark => 'Hapus penanda bab';
+
+  @override
+  String get noBookmarkedChapters => 'Belum ada bab yang ditandai';
+
+  @override
+  String get ttsListen => 'Dengarkan';
+
+  @override
+  String get ttsBackToReading => 'Kembali membaca';
+
+  @override
+  String get ttsPreviousSentence => 'Kalimat sebelumnya';
+
+  @override
+  String get ttsNextSentence => 'Kalimat berikutnya';
+
+  @override
+  String get ttsPlaybackSpeed => 'Kecepatan pemutaran';
+
+  @override
+  String get ttsEndOfChapter => 'Akhir bab';
+
+  @override
+  String get ttsNamePronunciations => 'Pelafalan nama';
+
+  @override
+  String get ttsNameHint => 'Nama=pelafalan';
+
+  @override
+  String get ttsVoiceFailed => 'Gagal memulai suara sistem.';
+
+  @override
+  String get ttsVoiceFailedRetry => 'Gagal memulai suara sistem. Ketuk Putar untuk mencoba lagi.';
+
+  @override
+  String get ttsNoText => 'Bab ini tidak memiliki teks untuk dibacakan.';
+
+  @override
+  String get ttsVoice => 'Suara';
+
+  @override
+  String get ttsSystemVoice => 'Suara perangkat';
+
+  @override
+  String get ttsVoiceDownloadFailed => 'Gagal mengunduh suara. Periksa koneksi lalu coba lagi.';
+
+  @override
+  String get ttsVoiceUnavailable => 'Suara ini tidak tersedia di perangkat. Menggunakan suara perangkat.';
+
+  @override
+  String get ttsFemale => 'Perempuan';
+
+  @override
+  String get ttsMale => 'Laki-laki';
+
+  @override
+  String get ttsNeutral => 'Netral';
+
+  @override
+  String get ttsAllVoices => 'Semua';
+
+  @override
+  String get ttsRemoveVoice => 'Hapus unduhan';
+
+  @override
+  String get ttsDownload => 'Unduh';
+
+  @override
+  String get ttsNames => 'Nama';
+
+  @override
+  String get ttsReader => 'Pembaca';
+
+  @override
+  String get ttsUnpacking => 'Mengekstrak…';
+
+  @override
+  String get ttsStartingVoice => 'Memulai suara…';
+  @override
+  String ttsMinutes(int count) => '$count menit';
+
+  @override
+  String ttsVoiceSheetHint(int mb) => 'Setiap suara diunduh sekali (sekitar $mb MB), lalu bisa digunakan offline.';
+
+  @override
+  String ttsEngineNote(int mb) => 'Unduhan pertama juga mengunduh engine $mb MB.';
+
+  @override
+  String ttsDownloadingPercent(int percent) => 'Mengunduh $percent%';
+
+
+  @override
   String get connect => 'Hubungkan';
 
   @override

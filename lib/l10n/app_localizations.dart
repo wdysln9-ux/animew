@@ -387,6 +387,43 @@ abstract class AppLocalizations {
   /// **'Filter'**
   String get filter;
 
+  // Reader features added after the generated catalogue was last refreshed.
+  String get paperPageTurn => 'Paper turn (single-page only)';
+  String get bookmarked => 'Bookmarked';
+  String get bookmarkChapter => 'Bookmark chapter';
+  String get removeChapterBookmark => 'Remove chapter bookmark';
+  String get noBookmarkedChapters => 'No bookmarked chapters';
+  String get ttsListen => 'Listen';
+  String get ttsBackToReading => 'Back to reading';
+  String get ttsPreviousSentence => 'Previous sentence';
+  String get ttsNextSentence => 'Next sentence';
+  String get ttsPlaybackSpeed => 'Playback speed';
+  String ttsMinutes(int count) => '$count minutes';
+  String get ttsEndOfChapter => 'End of chapter';
+  String get ttsNamePronunciations => 'Name pronunciations';
+  String get ttsNameHint => 'Name=pronunciation';
+  String get ttsVoiceFailed => 'Couldn’t start the system voice.';
+  String get ttsVoiceFailedRetry => 'Couldn’t start the system voice. Tap Play to retry.';
+  String get ttsNoText => 'This chapter has no text to read aloud.';
+  String get ttsVoice => 'Voice';
+  String get ttsSystemVoice => 'Phone voice';
+  String get ttsVoiceDownloadFailed => 'Couldn’t download the voice. Check your connection and try again.';
+  String get ttsVoiceUnavailable => 'This voice isn’t available on this device. Using the phone voice.';
+  String get ttsFemale => 'Female';
+  String get ttsMale => 'Male';
+  String get ttsNeutral => 'Neutral';
+  String get ttsAllVoices => 'All';
+  String get ttsRemoveVoice => 'Remove download';
+  String ttsVoiceSheetHint(int mb) => 'Each voice downloads once (about $mb MB) and then works offline.';
+  String ttsEngineNote(int mb) => 'The first one also downloads a $mb MB engine.';
+  String get ttsDownload => 'Download';
+  String get ttsNames => 'Names';
+  String get ttsReader => 'Reader';
+  String get ttsUnpacking => 'Unpacking…';
+  String get ttsStartingVoice => 'Starting voice…';
+  String ttsDownloadingPercent(int percent) => 'Downloading $percent%';
+
+
   /// No description provided for @connect.
   ///
   /// In en, this message translates to:
