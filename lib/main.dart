@@ -55,6 +55,7 @@ import 'features/onboarding/onboarding_screen.dart';
 import 'features/profiles/profile_launch_gate.dart';
 import 'features/update/update_dialog.dart';
 import 'features/shell/root_shell.dart';
+import 'features/player/mini_player_overlay.dart';
 import 'features/watch_together/ui/party_bar.dart';
 import 'features/watch_together/watch_together_controller.dart';
 
@@ -733,6 +734,7 @@ class _WatchAppState extends State<WatchApp> with WidgetsBindingObserver {
             : const [],
         home: _buildHome(),
         builder: (_, child) {
+          final isTv = sl.isRegistered<AppMode>() && sl<AppMode>().isTv;
           final content = shellFeatures
               ? Stack(
                   children: [
@@ -749,10 +751,13 @@ class _WatchAppState extends State<WatchApp> with WidgetsBindingObserver {
                           ),
                         ),
                       ),
+                    if (!isTv)
+                      const Positioned.fill(
+                        child: MiniPlayerOverlay(),
+                      ),
                   ],
                 )
               : (child ?? const SizedBox.shrink());
-          final isTv = sl.isRegistered<AppMode>() && sl<AppMode>().isTv;
           // Enforce the selected app font as the inherited text face across
           // every route and custom widget. Many screens use partial/const
           // TextStyles (color/size/weight only); those must inherit Urbanist
