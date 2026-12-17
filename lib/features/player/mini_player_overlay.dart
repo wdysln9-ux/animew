@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 
 import '../../core/theme/app_colors.dart';
@@ -106,19 +107,15 @@ class MiniPlayerOverlay extends StatefulWidget {
 }
 
 class _MiniPlayerOverlayState extends State<MiniPlayerOverlay> {
-  final ValueNotifier<Offset> _position = ValueNotifier(Offset.zero);
-  bool _positionReady = false;
-  bool _expanded = false;
-  bool _dragging = false;
+  bool _trailing = true;
+  bool _bottom = true;
+  Offset? _dragPosition;
+  double _preferredWidth = 216;
+  double _gestureWidth = 216;
+  double? _pinchSurfaceWidth;
+  bool _showControls = false;
 
-  static const _snapDuration = Duration(milliseconds: 220);
-  static const _snapCurve = Curves.easeOutCubic;
-
-  @override
-  void dispose() {
-    _position.dispose();
-    super.dispose();
-  }
+  static const _settleDuration = Duration(milliseconds: 320);
 
   @override
   Widget build(BuildContext context) {
@@ -126,203 +123,284 @@ class _MiniPlayerOverlayState extends State<MiniPlayerOverlay> {
       valueListenable: MiniPlayerState.active,
       builder: (context, session, _) {
         if (session == null) {
-          _expanded = false;
-          _positionReady = false;
-          // Keep the overlay out of the hit-test tree when inactive.
+          _dragPosition = null;
+          _pinchSurfaceWidth = null;
+          _showControls = false;
           return const SizedBox.shrink();
         }
 
-        return LayoutBuilder(
-          builder: (context, constraints) {
-            final screenWidth = constraints.maxWidth;
-            final screenHeight = constraints.maxHeight;
-            final safe = MediaQuery.paddingOf(context);
-            final width = _expanded
-                ? math.max(180.0, screenWidth - 20)
-                : (screenWidth * 0.48).clamp(150.0, 190.0).toDouble();
-            final height = width * 9 / 16;
-            final minLeft = 8.0;
-            final maxLeft = math.max(minLeft, screenWidth - width - 8);
-            final minTop = safe.top + 8;
-            final bottomClearance = math.max(safe.bottom, kDockClearance);
-            final maxTop = math.max(
-              minTop,
-              screenHeight - height - bottomClearance - 8,
-            );
+        final reduceMotion = MediaQuery.disableAnimationsOf(context);
+        final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
+        return SafeArea(
+          minimum: EdgeInsets.fromLTRB(12, 12, 12, 96 + keyboardInset),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final maxWidth = math.min(
+                360.0,
+                math.min(
+                  constraints.maxWidth,
+                  constraints.maxHeight * 16 / 9,
+                ),
+              );
+              final minWidth = math.min(144.0, maxWidth);
+              final width = math.min(_preferredWidth, maxWidth);
+              final height = width * 9 / 16;
+              final surfaceWidth = _pinchSurfaceWidth ?? width;
+              final surfaceHeight = surfaceWidth * 9 / 16;
+              final right = math.max(0.0, constraints.maxWidth - width);
+              final bottom = math.max(0.0, constraints.maxHeight - height);
+              final corner = Offset(
+                _trailing ? right : 0,
+                _bottom ? bottom : 0,
+              );
+              const maxDrop = 58.0;
+              const dismissDistance = 42.0;
 
-            final initialTop = (screenHeight - height - safe.bottom - 76)
-                .clamp(minTop, maxTop)
-                .toDouble();
-            if (!_positionReady) {
-              _position.value = Offset(maxLeft, initialTop);
-              _positionReady = true;
-            }
-            final compactWidth = (screenWidth * 0.48)
-                .clamp(150.0, 190.0)
-                .toDouble();
-            final compactMaxLeft = math.max(8.0, screenWidth - compactWidth - 8);
+              Offset clampPosition(
+                Offset offset,
+                double cardWidth, {
+                double extraBottom = 0,
+              }) {
+                return Offset(
+                  offset.dx.clamp(
+                    0.0,
+                    math.max(0.0, constraints.maxWidth - cardWidth),
+                  ),
+                  offset.dy.clamp(
+                    0.0,
+                    math.max(0.0, constraints.maxHeight - cardWidth * 9 / 16) +
+                        extraBottom,
+                  ),
+                );
+              }
 
-            // Only the mini-player card is a hit-test target. The full-screen
-            // overlay itself must remain transparent to gestures so the page
-            // underneath can continue scrolling and swiping.
-            return Stack(
-              clipBehavior: Clip.none,
-              children: [
-                ValueListenableBuilder<Offset>(
-                  valueListenable: _position,
-                  child: AnimatedContainer(
-                    duration: _snapDuration,
-                    curve: _snapCurve,
-                    decoration: BoxDecoration(
-                      color: Colors.black,
-                      borderRadius: BorderRadius.circular(_expanded ? 14 : 11),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Color(0x66000000),
-                          blurRadius: 18,
-                          spreadRadius: 1,
-                          offset: Offset(0, 5),
+              final position = clampPosition(
+                _dragPosition ?? corner,
+                width,
+                extraBottom: maxDrop,
+              );
+              final pulledDown = math.max(0.0, position.dy - bottom);
+              final pull = (pulledDown / dismissDistance).clamp(0.0, 1.0);
+              final showDismissHint = pulledDown > 0;
+              final canDismiss = pulledDown >= dismissDistance;
+
+              void settle() {
+                final released = clampPosition(
+                  _dragPosition ?? corner,
+                  width,
+                );
+                setState(() {
+                  _trailing = released.dx >= constraints.maxWidth / 2;
+                  _bottom = released.dy >= constraints.maxHeight / 2;
+                  _dragPosition = null;
+                  _pinchSurfaceWidth = null;
+                });
+              }
+
+              return Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  if (showDismissHint)
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: -48,
+                      height: 40,
+                      child: IgnorePointer(
+                        child: Center(
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 120),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              color: canDismiss
+                                  ? Theme.of(context).colorScheme.errorContainer
+                                  : Theme.of(context)
+                                      .colorScheme
+                                      .surfaceContainerHighest,
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Text(
+                              canDismiss ? 'Lepaskan untuk menutup' : 'Tarik ke bawah untuk menutup',
+                              style: Theme.of(context).textTheme.labelMedium,
+                            ),
+                          ),
                         ),
-                      ],
+                      ),
                     ),
-                    clipBehavior: Clip.antiAlias,
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onPanStart: (_) => setState(() => _dragging = true),
-                      onPanUpdate: (details) {
-                        final current = _position.value;
-                        _position.value = Offset(
-                          _expanded
-                              ? current.dx
-                              : (current.dx + details.delta.dx).clamp(
-                                  minLeft - width * 0.28,
-                                  maxLeft + width * 0.28,
-                                ).toDouble(),
-                          (current.dy + details.delta.dy).clamp(
-                            minTop - height * 0.18,
-                            maxTop + height * 0.18,
-                          ).toDouble(),
-                        );
-                      },
-                      onPanEnd: (_) {
-                        final current = _position.value;
-                        final safeTop = current.dy.clamp(minTop, maxTop).toDouble();
-                        if (_expanded) {
-                          _position.value = Offset(current.dx, safeTop);
-                          setState(() => _dragging = false);
-                          return;
-                        }
-                        final snapLeft = current.dx + width / 2 < screenWidth / 2
-                            ? minLeft
-                            : maxLeft;
-                        _position.value = Offset(snapLeft, safeTop);
-                        setState(() => _dragging = false);
-                      },
-                      onTap: session.onRestore,
-                      onDoubleTap: () {
-                        final current = _position.value;
-                        setState(() {
-                          if (!_expanded) {
-                            _expanded = true;
-                            _position.value = Offset(
-                              (screenWidth - width) / 2,
-                              current.dy.clamp(minTop, maxTop).toDouble(),
-                            );
-                          } else {
-                            _expanded = false;
-                            _position.value = Offset(
-                              current.dx.clamp(8.0, compactMaxLeft).toDouble(),
-                              current.dy.clamp(minTop, maxTop).toDouble(),
-                            );
-                          }
-                        });
-                      },
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          const ColoredBox(color: Colors.black),
-                          Positioned.fill(
-                            child: IgnorePointer(
-                              ignoring: true,
-                              child: session.videoBuilder?.call(context) ??
-                                  Video(
-                                    controller: session.controller,
-                                    controls: NoVideoControls,
-                                    fit: BoxFit.cover,
+                  AnimatedPositioned(
+                    duration: !reduceMotion && _dragPosition == null
+                        ? _settleDuration
+                        : Duration.zero,
+                    curve: const _MiniDockSpringCurve(),
+                    left: position.dx,
+                    top: position.dy,
+                    child: Transform.scale(
+                      scale: 1 - .1 * pull,
+                      child: Transform.scale(
+                        alignment: Alignment.topLeft,
+                        scale: surfaceWidth > 0 ? width / surfaceWidth : 1,
+                        child: SizedBox(
+                          width: surfaceWidth,
+                          height: surfaceHeight,
+                          child: Material(
+                            color: Colors.black,
+                            elevation: 7,
+                            borderRadius: BorderRadius.circular(16),
+                            clipBehavior: Clip.antiAlias,
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                IgnorePointer(
+                                  child: session.videoBuilder?.call(context) ??
+                                      Video(
+                                        controller: session.controller,
+                                        controls: NoVideoControls,
+                                        fit: BoxFit.cover,
+                                      ),
+                                ),
+                                GestureDetector(
+                                  behavior: HitTestBehavior.opaque,
+                                  onTap: () => setState(
+                                    () => _showControls = !_showControls,
                                   ),
-                            ),
-                          ),
-                          Positioned(
-                            top: 3,
-                            left: 3,
-                            child: StreamBuilder<bool>(
-                              stream: session.controller.player.stream.playing,
-                              initialData: session.controller.player.state.playing,
-                              builder: (context, snapshot) {
-                                final playing = snapshot.data ?? false;
-                                return _MiniControlButton(
-                                  icon: playing
-                                      ? Icons.pause_rounded
-                                      : Icons.play_arrow_rounded,
-                                  tooltip: playing ? 'Jeda' : 'Putar',
-                                  onPressed: () {
-                                    final player = session.controller.player;
-                                    if (player.state.playing) {
-                                      player.pause();
-                                    } else {
-                                      player.play();
-                                    }
+                                  onScaleStart: (_) {
+                                    setState(() {
+                                      _showControls = false;
+                                      _gestureWidth = width;
+                                      _dragPosition = position;
+                                    });
                                   },
-                                );
-                              },
+                                  onScaleUpdate: (details) {
+                                    setState(() {
+                                      final currentWidth = math.min(
+                                        _preferredWidth,
+                                        maxWidth,
+                                      );
+                                      final origin = _dragPosition ?? corner;
+                                      if (details.pointerCount < 2) {
+                                        _dragPosition = clampPosition(
+                                          origin + details.focalPointDelta,
+                                          currentWidth,
+                                          extraBottom: _pinchSurfaceWidth == null
+                                              ? maxDrop
+                                              : 0,
+                                        );
+                                        return;
+                                      }
+
+                                      _pinchSurfaceWidth ??= currentWidth;
+                                      final nextWidth = (_gestureWidth *
+                                              details.scale)
+                                          .clamp(minWidth, maxWidth);
+                                      final change = currentWidth - nextWidth;
+                                      _preferredWidth = nextWidth;
+                                      _dragPosition = clampPosition(
+                                        origin +
+                                            Offset(
+                                              _trailing ? change : 0,
+                                              _bottom ? change * 9 / 16 : 0,
+                                            ),
+                                        nextWidth,
+                                      );
+                                    });
+                                  },
+                                  onScaleEnd: (details) {
+                                    final current = _dragPosition ?? corner;
+                                    final draggedBelow = current.dy - bottom;
+                                    final dismiss = _pinchSurfaceWidth == null &&
+                                        (draggedBelow >= dismissDistance ||
+                                            (draggedBelow > dismissDistance / 2 &&
+                                                details.velocity.pixelsPerSecond.dy >
+                                                    700));
+                                    settle();
+                                    if (dismiss) session.onClose();
+                                  },
+                                  child: const SizedBox.expand(),
+                                ),
+                                if (_showControls && width >= 144) ...[
+                                  const IgnorePointer(
+                                    child: ColoredBox(color: Colors.black38),
+                                  ),
+                                  Align(
+                                    alignment: Alignment.topLeft,
+                                    child: _MiniControlButton(
+                                      icon: Icons.close_rounded,
+                                      tooltip: 'Tutup pemutar',
+                                      onPressed: session.onClose,
+                                    ),
+                                  ),
+                                  Align(
+                                    alignment: Alignment.topRight,
+                                    child: _MiniControlButton(
+                                      icon: Icons.open_in_full_rounded,
+                                      tooltip: 'Buka pemutar',
+                                      onPressed: session.onRestore,
+                                    ),
+                                  ),
+                                  Center(
+                                    child: StreamBuilder<bool>(
+                                      stream: session.controller.player.stream.playing,
+                                      initialData: session.controller.player.state.playing,
+                                      builder: (context, snapshot) {
+                                        final playing = snapshot.data ?? false;
+                                        return _MiniControlButton(
+                                          icon: playing
+                                              ? Icons.pause_rounded
+                                              : Icons.play_arrow_rounded,
+                                          tooltip: playing ? 'Jeda' : 'Putar',
+                                          onPressed: () {
+                                            final player = session.controller.player;
+                                            if (player.state.playing) {
+                                              player.pause();
+                                            } else {
+                                              player.play();
+                                            }
+                                          },
+                                          size: 32,
+                                        );
+                                      },
+                                    ),
+                                  ),
+                                  Positioned(
+                                    left: 0,
+                                    right: 0,
+                                    bottom: 0,
+                                    child: _MiniProgressBar(session: session),
+                                  ),
+                                ],
+                              ],
                             ),
                           ),
-                          Positioned(
-                            top: 3,
-                            right: 3,
-                            child: _MiniControlButton(
-                              icon: Icons.close_rounded,
-                              tooltip: 'Tutup pemutar',
-                              onPressed: session.onClose,
-                            ),
-                          ),
-                          Positioned(
-                            left: 0,
-                            right: 0,
-                            bottom: 0,
-                            child: _MiniProgressBar(session: session),
-                          ),
-                        ],
+                        ),
                       ),
                     ),
                   ),
-                  builder: (context, position, child) {
-                    final safeLeft = position.dx.clamp(
-                      _dragging ? minLeft - width * 0.28 : minLeft,
-                      _dragging ? maxLeft + width * 0.28 : maxLeft,
-                    ).toDouble();
-                    final safeTop = position.dy.clamp(
-                      _dragging ? minTop - height * 0.18 : minTop,
-                      _dragging ? maxTop + height * 0.18 : maxTop,
-                    ).toDouble();
-                    return AnimatedPositioned(
-                      duration: _dragging ? Duration.zero : _snapDuration,
-                      curve: _snapCurve,
-                      left: _expanded ? (screenWidth - width) / 2 : safeLeft,
-                      top: safeTop,
-                      width: width,
-                      height: height,
-                      child: child!,
-                    );
-                  },
-                ),
-              ],
-            );
-          },
+                ],
+              );
+            },
+          ),
         );
       },
     );
   }
+}
+
+class _MiniDockSpringCurve extends Curve {
+  const _MiniDockSpringCurve();
+
+  static final _spring = SpringSimulation(
+    SpringDescription.withDampingRatio(mass: 1, stiffness: 360),
+    0,
+    1,
+    0,
+  );
+
+  @override
+  double transformInternal(double t) =>
+      _spring.x(t * .32) / _spring.x(.32);
 }
 
 class _MiniProgressBar extends StatelessWidget {
