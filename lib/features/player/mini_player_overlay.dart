@@ -5,7 +5,6 @@ import 'package:flutter/physics.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 
 import '../../core/theme/app_colors.dart';
-import '../../core/ui/dock_visibility.dart';
 
 /// Holds the live playback surface while the user browses the app.
 class MiniPlayerSession {
@@ -165,12 +164,12 @@ class _MiniPlayerOverlayState extends State<MiniPlayerOverlay> {
                   offset.dx.clamp(
                     0.0,
                     math.max(0.0, constraints.maxWidth - cardWidth),
-                  ),
+                  ).toDouble(),
                   offset.dy.clamp(
                     0.0,
                     math.max(0.0, constraints.maxHeight - cardWidth * 9 / 16) +
                         extraBottom,
-                  ),
+                  ).toDouble(),
                 );
               }
 
@@ -180,7 +179,7 @@ class _MiniPlayerOverlayState extends State<MiniPlayerOverlay> {
                 extraBottom: maxDrop,
               );
               final pulledDown = math.max(0.0, position.dy - bottom);
-              final pull = (pulledDown / dismissDistance).clamp(0.0, 1.0);
+              final pull = (pulledDown / dismissDistance).clamp(0.0, 1.0).toDouble();
               final showDismissHint = pulledDown > 0;
               final canDismiss = pulledDown >= dismissDistance;
 
@@ -190,8 +189,8 @@ class _MiniPlayerOverlayState extends State<MiniPlayerOverlay> {
                   width,
                 );
                 setState(() {
-                  _trailing = released.dx >= constraints.maxWidth / 2;
-                  _bottom = released.dy >= constraints.maxHeight / 2;
+                  _trailing = released.dx >= (constraints.maxWidth - width) / 2;
+                  _bottom = released.dy >= (constraints.maxHeight - height) / 2;
                   _dragPosition = null;
                   _pinchSurfaceWidth = null;
                 });
@@ -294,7 +293,8 @@ class _MiniPlayerOverlayState extends State<MiniPlayerOverlay> {
                                       _pinchSurfaceWidth ??= currentWidth;
                                       final nextWidth = (_gestureWidth *
                                               details.scale)
-                                          .clamp(minWidth, maxWidth);
+                                          .clamp(minWidth, maxWidth)
+                                          .toDouble();
                                       final change = currentWidth - nextWidth;
                                       _preferredWidth = nextWidth;
                                       _dragPosition = clampPosition(
