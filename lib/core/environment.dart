@@ -7,18 +7,24 @@ class Environment {
   static const String appwritePublicEndpoint =
       'https://sgp.cloud.appwrite.io/v1';
 
-  // Supabase project URL + anon (public) key — safe to embed, same as the
-  // Appwrite project id/endpoint above. Override with --dart-define if a
-  // build needs a different project (e.g. staging).
+  // Supabase Auth now runs on the Zangetsu VPS. Override with --dart-define
+  // only when intentionally targeting a different auth environment.
+  static const String vpsAuthUrl = 'https://sb.zangetsu.online';
+  static const String vpsAuthAnonKey =
+      'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlIiwiaWF0IjoxNzk0ODIwNzM3LCJleHAiOjIxMTAxODA3Mzd9.S8o9Tc1kJ3P2Af7rWDrjI6XghG21J7y_XINgB9iAg3w';
+
   static const String supabaseUrl = String.fromEnvironment(
     'SUPABASE_URL',
-    defaultValue: 'https://eogwzrlfoercfwcfwlmv.supabase.co',
+    defaultValue: vpsAuthUrl,
   );
   static const String supabaseAnonKey = String.fromEnvironment(
     'SUPABASE_ANON_KEY',
-    defaultValue:
-        'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVvZ3d6cmxmb2VyY2Z3Y2Z3bG12Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQzNjgzODIsImV4cCI6MjA5OTk0NDM4Mn0.qr-nHnB9vb7BodP55XJ9-6Rwp__eOGCS6txhLiuWVZw',
+    defaultValue: vpsAuthAnonKey,
   );
+
+  // Keep reading sessions saved under the original Supabase project ref.
+  static const String supabaseSessionStorageKey =
+      'sb-eogwzrlfoercfwcfwlmv-auth-token';
 
   // Supabase issues auth tokens; all app cloud-data sync uses the VPS.
   static const String vpsSyncUrl = String.fromEnvironment(
