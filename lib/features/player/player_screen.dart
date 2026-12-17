@@ -554,6 +554,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   bool _portraitMode = false;
   bool _showEpisodeDetails = false;
   bool _minimized = false;
+  Rect? _restoreFromMiniRect;
   Offset _miniSwipeStart = Offset.zero;
   double _miniSwipeDistance = 0;
 
@@ -666,6 +667,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
     void returnToPlayer() {
       if (!mounted) return;
+      _restoreFromMiniRect = MiniPlayerState.lastDockedRect;
+      MiniPlayerState.lastDockedRect = null;
       MiniPlayerState.clear();
       // Reveal the original route underneath. Search filters, anime detail
       // state, and the existing navigation stack were never replaced.
@@ -751,6 +754,76 @@ class _PlayerScreenState extends State<PlayerScreen> {
     );
     // No replacement shell is pushed: the route below this player remains
     // the exact page the viewer was browsing before playback.
+  }
+
+  Widget _buildPortraitMiniPlayerVideo(
+    BuildContext context,
+    BoxConstraints constraints,
+    double videoHeight,
+    Widget playerStack,
+  ) {
+    final video = GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onVerticalDragStart: (details) {
+        _miniSwipeStart = details.globalPosition;
+        _miniSwipeDistance = 0;
+      },
+      onVerticalDragUpdate: (details) {
+        _miniSwipeDistance =
+            details.globalPosition.dy - _miniSwipeStart.dy;
+      },
+      onVerticalDragEnd: (details) {
+        final velocity = details.primaryVelocity ?? 0;
+        final shouldMinimize =
+            _miniSwipeDistance > 72 ||
+            (velocity > 700 && _miniSwipeDistance > 8);
+        _miniSwipeDistance = 0;
+        if (shouldMinimize) _minimizeToMiniPlayer();
+      },
+      onVerticalDragCancel: () => _miniSwipeDistance = 0,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(18),
+        child: playerStack,
+      ),
+    );
+
+    final source = _restoreFromMiniRect;
+    final host = context.findRenderObject();
+    if (source == null || host is! RenderBox) {
+      return Positioned(
+        top: 4,
+        left: 12,
+        right: 12,
+        height: videoHeight,
+        child: video,
+      );
+    }
+
+    final start = host.globalToLocal(source.topLeft) & source.size;
+    final target = Rect.fromLTWH(
+      12,
+      4,
+      math.max(0.0, constraints.maxWidth - 24),
+      videoHeight,
+    );
+    return TweenAnimationBuilder<Rect>(
+      tween: RectTween(begin: start, end: target),
+      duration: const Duration(milliseconds: 320),
+      curve: Curves.easeOutCubic,
+      onEnd: () {
+        if (mounted && _restoreFromMiniRect != null) {
+          setState(() => _restoreFromMiniRect = null);
+        }
+      },
+      builder: (context, rect, child) => Positioned(
+        left: rect.left,
+        top: rect.top,
+        width: rect.width,
+        height: rect.height,
+        child: child!,
+      ),
+      child: video,
+    );
   }
 
   /// Hide both system bars in fullscreen. Android's immersive-sticky mode
@@ -5105,29 +5178,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
                                     ? videoHeight
                                     : constraints.maxHeight,
                                 child: _showEpisodeDetails
-                                    ? GestureDetector(
-                                        behavior: HitTestBehavior.translucent,
-                                        onVerticalDragStart: (details) {
-                                          _miniSwipeStart = details.globalPosition;
-                                          _miniSwipeDistance = 0;
-                                        },
-                                        onVerticalDragUpdate: (details) {
-                                          _miniSwipeDistance =
-                                              details.globalPosition.dy - _miniSwipeStart.dy;
-                                        },
-                                        onVerticalDragEnd: (details) {
-                                          final velocity = details.primaryVelocity ?? 0;
-                                          final shouldMinimize =
-                                              _miniSwipeDistance > 72 ||
-                                              (velocity > 700 && _miniSwipeDistance > 8);
-                                          _miniSwipeDistance = 0;
-                                          if (shouldMinimize) _minimizeToMiniPlayer();
-                                        },
-                                        onVerticalDragCancel: () => _miniSwipeDistance = 0,
-                                        child: ClipRRect(
-                                          borderRadius: BorderRadius.circular(18),
-                                          child: playerStack,
-                                        ),
+                                    ? _buildPortraitMiniPlayerVideo(
+                                        context,
+                                        constraints,
+                                        videoHeight,
+                                        playerStack,
                                       )
                                     : playerStack,
                               ),
