@@ -633,6 +633,10 @@ class _PlayerScreenState extends State<PlayerScreen> {
     }
     final nav = Navigator.of(context);
     final playerRoute = ModalRoute.of(context);
+    final videoBox = _miniPlayerVideoKey.currentContext?.findRenderObject();
+    final startRect = videoBox is RenderBox && videoBox.hasSize
+        ? videoBox.localToGlobal(Offset.zero) & videoBox.size
+        : null;
     final episode = _c.currentEpisode;
     final number = episode.number?.toInt() ?? _c.state.currentIndex + 1;
     final episodeName = episode.title.trim();
@@ -714,6 +718,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
         subtitle: subtitle,
         onRestore: returnToPlayer,
         onClose: stopPlayback,
+        startRect: startRect,
         videoBuilder: (_) => Video(
           key: _miniPlayerVideoKey,
           controller: _c.videoController,
