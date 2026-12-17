@@ -43,6 +43,7 @@ class MiniPlayerState {
   /// Root-shell Back behaviour, delegated to the floating player because its
   /// transparent route remains above the shell while playback is minimized.
   static VoidCallback? onRootBack;
+  static Rect? lastDockedRect;
 
   static void show(MiniPlayerSession session) => active.value = session;
 
@@ -205,6 +206,15 @@ class _MiniPlayerOverlayState extends State<MiniPlayerOverlay> {
                 });
               }
 
+              void restorePlayer() {
+                final box = _cardKey.currentContext?.findRenderObject();
+                if (box is RenderBox && box.hasSize) {
+                  MiniPlayerState.lastDockedRect =
+                      box.localToGlobal(Offset.zero) & box.size;
+                }
+                session.onRestore();
+              }
+
               Widget control(IconData icon, String tooltip, VoidCallback onPressed, {double size = 20}) {
                 return Semantics(
                   button: true,
@@ -299,7 +309,7 @@ class _MiniPlayerOverlayState extends State<MiniPlayerOverlay> {
                                     GestureDetector(
                                       behavior: HitTestBehavior.opaque,
                                       onTap: width < 144
-                                          ? session.onRestore
+                                          ? restorePlayer
                                           : () => setState(() => _showControls = !_showControls),
                                       onScaleStart: (_) {
                                         final card = _cardKey.currentContext?.findRenderObject();
@@ -359,7 +369,7 @@ class _MiniPlayerOverlayState extends State<MiniPlayerOverlay> {
                                       ),
                                       Align(
                                         alignment: Alignment.topRight,
-                                        child: control(Icons.open_in_full_rounded, 'Buka pemutar', session.onRestore),
+                                        child: control(Icons.open_in_full_rounded, 'Buka pemutar', restorePlayer),
                                       ),
                                       Center(
                                         child: StreamBuilder<bool>(
