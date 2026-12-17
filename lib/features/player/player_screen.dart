@@ -800,7 +800,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       videoHeight,
     );
     return TweenAnimationBuilder<Rect>(
-      tween: RectTween(begin: start, end: target),
+      tween: Tween<Rect>(begin: start, end: target),
       duration: const Duration(milliseconds: 320),
       curve: Curves.easeOutCubic,
       onEnd: () {
@@ -4011,7 +4011,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                                             ColoredBox(color: AppColors.surface2),
                                       )
                                     else
-                                      const ColoredBox(color: AppColors.surface2),
+                                      ColoredBox(color: AppColors.surface2),
                                     if (selected)
                                       const ColoredBox(color: Color(0x33000000)),
                                     if (selected)
@@ -4061,8 +4061,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
                               ),
                             ),
                             if (selected)
-                              const Padding(
-                                padding: EdgeInsets.only(left: 6, right: 4),
+                              Padding(
+                                padding: const EdgeInsets.only(left: 6, right: 4),
                                 child: Icon(Icons.equalizer_rounded,
                                   color: AppColors.accent, size: 20),
                               ),
