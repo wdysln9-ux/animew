@@ -38,6 +38,7 @@ import '../home/my_list_screen.dart';
 import '../home/search_screen.dart';
 import '../home/explore_screen.dart';
 import '../settings/settings_screen.dart';
+import '../player/mini_player_overlay.dart';
 import 'dock_icons.dart';
 import 'mode_bar.dart';
 import '../../core/ui/dock_visibility.dart';
