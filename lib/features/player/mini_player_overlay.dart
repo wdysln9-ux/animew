@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 
-import '../../core/theme/app_colors.dart';
 
 /// Holds the live playback surface while the user browses the app.
 class MiniPlayerSession {
@@ -17,6 +16,7 @@ class MiniPlayerSession {
     this.onBack,
     this.pageBuilder,
     this.videoBuilder,
+    this.startRect,
   });
 
   final VideoController controller;
@@ -31,6 +31,7 @@ class MiniPlayerSession {
   /// Reuses the exact live Video element when moving between fullscreen and
   /// floating layouts, preserving the native texture instead of recreating it.
   final WidgetBuilder? videoBuilder;
+  final Rect? startRect;
 }
 
 class MiniPlayerState {
@@ -61,6 +62,7 @@ class MiniPlayerState {
       onBack: current.onBack,
       pageBuilder: current.pageBuilder,
       videoBuilder: current.videoBuilder,
+      startRect: current.startRect,
     );
   }
 
@@ -148,6 +150,10 @@ class _MiniPlayerOverlayState extends State<MiniPlayerOverlay> {
           minimum: EdgeInsets.fromLTRB(12, 12, 12, 96 + keyboardInset),
           child: LayoutBuilder(
             builder: (context, constraints) {
+              final hostBox = context.findRenderObject();
+              final sourceRect = session.startRect != null && hostBox is RenderBox
+                  ? (hostBox.globalToLocal(session.startRect!.topLeft) & session.startRect!.size)
+                  : null;
               final maxWidth = math.min(
                 360.0,
                 math.min(constraints.maxWidth, constraints.maxHeight * 16 / 9),
@@ -250,26 +256,30 @@ class _MiniPlayerOverlayState extends State<MiniPlayerOverlay> {
                         ? _settleDuration
                         : Duration.zero,
                     curve: const _MiniDockSpringCurve(),
-                    left: position.dx,
-                    top: position.dy,
-                    child: AnimatedOpacity(
-                      opacity: _entranceStarted ? 1 : .01,
-                      duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 240),
-                      curve: Curves.easeOutCubic,
-                      child: Transform.translate(
-                        offset: _entranceStarted
-                            ? Offset.zero
-                            : Offset(_trailing ? 12 : -12, _bottom ? 28 : -28),
-                        child: Transform.scale(
-                          scale: (1 - .1 * pull) * (_entranceStarted ? 1 : .9),
-                          alignment: Alignment(_trailing != rtl ? 1 : -1, _bottom ? 1 : -1),
+                    left: !_entranceStarted && sourceRect != null ? sourceRect.left : position.dx,
+                    top: !_entranceStarted && sourceRect != null ? sourceRect.top : position.dy,
+                    width: !_entranceStarted && sourceRect != null ? sourceRect.width : surfaceWidth,
+                    height: !_entranceStarted && sourceRect != null ? sourceRect.height : surfaceHeight,
+                    child: IgnorePointer(
+                      ignoring: !_entranceStarted,
+                      child: AnimatedOpacity(
+                        opacity: _entranceStarted ? 1 : .01,
+                        duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 240),
+                        curve: Curves.easeOutCubic,
+                        child: Transform.translate(
+                          offset: _entranceStarted
+                              ? Offset.zero
+                              : Offset(_trailing ? 12 : -12, _bottom ? 28 : -28),
                           child: Transform.scale(
-                            alignment: Alignment.topLeft,
-                            scale: surfaceWidth > 0 ? width / surfaceWidth : 1,
-                            child: SizedBox(
-                              width: surfaceWidth,
-                              height: surfaceHeight,
-                              child: Material(
+                            scale: (1 - .1 * pull) * (_entranceStarted ? 1 : .9),
+                            alignment: Alignment(_trailing != rtl ? 1 : -1, _bottom ? 1 : -1),
+                            child: Transform.scale(
+                              alignment: Alignment.topLeft,
+                              scale: surfaceWidth > 0 ? width / surfaceWidth : 1,
+                              child: SizedBox(
+                                width: surfaceWidth,
+                                height: surfaceHeight,
+                                child: Material(
                                 key: _cardKey,
                                 color: Colors.black,
                                 elevation: 6,
@@ -375,6 +385,7 @@ class _MiniPlayerOverlayState extends State<MiniPlayerOverlay> {
                                       ),
                                     ],
                                   ],
+                                ),
                                 ),
                               ),
                             ),
