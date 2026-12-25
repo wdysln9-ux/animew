@@ -170,6 +170,10 @@ class _EpisodeListSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _Shimmer(
     child: ListView.separated(
+      // Embedded in a SliverToBoxAdapter: size to the placeholder rows rather
+      // than expanding into the remaining viewport as a grey bottom block.
+      shrinkWrap: true,
+      primary: false,
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
       physics: const NeverScrollableScrollPhysics(),
       itemCount: 6,
