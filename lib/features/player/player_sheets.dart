@@ -618,19 +618,86 @@ class _SubtitleStyleFullScreenState extends State<_SubtitleStyleFullScreen> {
     await p.resetSubtitleLayout();
   });
 
+  Future<void> _addCustomFont() async {
+    try {
+      final picked = await FilePicker.pickFile(
+        type: FileType.custom,
+        allowedExtensions: const ['ttf', 'otf'],
+      );
+      final path = picked?.path;
+      if (path == null) return;
+      final family = await SubtitleFontService.instance.addCustomFont(path);
+      if (!mounted) return;
+      if (family == null) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          SnackBar(content: Text(context.l10n.couldntAddFont)),
+        );
+        return;
+      }
+      // Add and immediately select it; the next time this picker opens it is
+      // listed alongside the built-in families.
+      await _apply(() => p.setSubtitleFont(family));
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          SnackBar(content: Text(context.l10n.couldntAddFont)),
+        );
+      }
+    }
+  }
+
   Future<void> _font() async {
     final fonts = <String>{...kBundledSubtitleFonts, ...p.customSubtitleFonts.keys};
-    final picked = await showModalBottomSheet<String>(context: context, backgroundColor: card,
-      builder: (ctx) => SafeArea(child: ListView(shrinkWrap: true, children: [
-        const Padding(padding: EdgeInsets.all(18), child: Text('Gaya Font', style: TextStyle(color: Colors.white, fontSize: 18))),
-        for (final f in fonts) ListTile(
-          title: Text(f.isEmpty ? 'Bawaan Anidesu (Roboto Medium)' : f, style: const TextStyle(color: Colors.white)),
-          trailing: p.subtitleFont == f ? const Icon(Icons.check, color: orange) : null,
-          onTap: () => Navigator.pop(ctx, f),
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: card,
+      builder: (ctx) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            const Padding(
+              padding: EdgeInsets.all(18),
+              child: Text('Gaya Font', style: TextStyle(color: Colors.white, fontSize: 18)),
+            ),
+            for (final f in fonts)
+              ListTile(
+                title: Text(
+                  f.isEmpty ? 'Bawaan Anidesu (Roboto Medium)' : f,
+                  style: const TextStyle(color: Colors.white),
+                ),
+                trailing: p.subtitleFont == f
+                    ? const Icon(Icons.check, color: orange)
+                    : null,
+                onTap: () => Navigator.pop(ctx, f),
+              ),
+            const Divider(color: line, height: 1),
+            ListTile(
+              leading: const Icon(Icons.file_upload_outlined, color: orange),
+              title: const Text('Import font', style: TextStyle(color: Colors.white)),
+              subtitle: const Text(
+                'Pilih file .ttf atau .otf dari perangkat',
+                style: TextStyle(color: muted, fontSize: 12),
+              ),
+              onTap: () => Navigator.pop(ctx, '__import_font__'),
+            ),
+          ],
         ),
-      ])));
+      ),
+    );
+    if (picked == '__import_font__') {
+      await _addCustomFont();
+      return;
+    }
     if (picked != null) {
-      if (picked.isNotEmpty) await SubtitleFontService.instance.ensure(picked);
+      if (picked.isNotEmpty) {
+        final available = await SubtitleFontService.instance.ensure(picked);
+        if (!available && mounted) {
+          ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+            SnackBar(content: Text(context.l10n.couldntDownloadFile(picked))),
+          );
+          return;
+        }
+      }
       await _apply(() => p.setSubtitleFont(picked));
     }
   }
