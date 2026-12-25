@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
@@ -37,6 +38,7 @@ import '../../core/playback/title_prefs.dart';
 import '../../core/playback/watch_history.dart';
 import '../../core/playback/subtitle_download_service.dart';
 import '../../core/playback/subtitle_translate_service.dart';
+import '../../core/playback/subtitle_naturalizer.dart';
 import '../../core/repository/catalogue_repository.dart';
 import '../../core/repository/source_repository.dart';
 import '../../core/zmode/playback_resolver.dart';
@@ -1869,11 +1871,25 @@ class PlayerCubit extends Cubit<PlayerState> {
           await loadRemote(); // fetch failed → best-effort remote
           return;
         }
+        // Provider soft-subs are naturalized in-place only when their language
+        // metadata identifies Indonesian. The selected track keeps its original
+        // label and URL identity; no additional subtitle entry is created.
+        final sourceLanguage = languageOfSource(language ?? title ?? '');
+        final isIndonesian = sourceLanguage?.iso1 == 'id';
+        final extension = _subExt(url);
+        final preparedBytes = isIndonesian
+            ? utf8.encode(
+                SubtitleNaturalizer.naturalize(
+                  utf8.decode(bytes, allowMalformed: true),
+                  extension: extension,
+                ),
+              )
+            : bytes;
         final dir = await getTemporaryDirectory();
         if (!isCurrent()) return;
         // Keep the real extension so mpv picks the matching subtitle reader.
         final out = File('${dir.path}/softsub_${url.hashCode}${_subExt(url)}');
-        await out.writeAsBytes(bytes, flush: true);
+        await out.writeAsBytes(preparedBytes, flush: true);
         if (!isCurrent()) return;
         local = out.path;
         _localSubCache[url] = local;
